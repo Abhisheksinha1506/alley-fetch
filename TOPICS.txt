@@ -1,0 +1,7 @@
+adventure
+dog
+point-and-click
+retro
+browser-game
+html5-canvas
+javascript

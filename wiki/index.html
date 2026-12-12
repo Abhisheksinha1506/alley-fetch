@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Alley Fetch Wiki</title>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<style>body{font-family:Georgia,serif;max-width:860px;margin:2em auto;padding:0 1em;color:#222}nav a{margin-right:1em}.page{display:none}.page.on{display:block}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}</style>
+</head><body><h1>Alley Fetch Wiki</h1><nav id="nav"></nav><div id="pages"></div>
+<script>
+const PAGES = [{"file": "about-this-project.md", "title": "About this project", "body": "# About this project\n\nInspired by an older game. It is not affiliated with or endorsed by that game's creators or rights holders.\n\n\nEarlier revisions of this repository hold the longer background notes.\n"}, {"file": "demo.md", "title": "The Demo", "body": "# The Demo\n\nREADME.TXT: \"This is a fully playable demo of Alley Fetch with no punches\npulled! Unfortunately, we cannot demo more of the final game as Alley Fetch\nis rather intensive as far as file sizes go.\" Installation needed a\n53+ MB hard disk (or a few KB on Maximum install) and DirectX 2+.\n"}, {"file": "interface.md", "title": "Interface", "body": "# Interface\n\nFrom README.TXT verbatim:\n\n- **Left click** — click parts of the screen to make things happen\n- **Drag'n'Drop** — pick up an object, drag it where you want to use it\n- **Right-click** — context menu with:\n  - Change Settings (fullscreen 8/6-bit, video speed, etc.)\n  - Save or Load a game\n  - Record what you are doing\n  - Exit\n"}, {"file": "modes.md", "title": "Modes", "body": "# Modes\n\n- **ALLEY** — the escape puzzle: explore the alley, collect items, solve the gate.\n- **HIDE** — hide-and-seek against the mailman NPC. Three hiding spots\n  (bush, bench, doghouse); stay concealed for 20 cumulative seconds.\n- **ARCADE** — a 60-second fetch minigame: throw the ball, catch it\n  before it lands, +100 per catch, +2s bonus per catch.\n"}];
+PAGES.forEach(function (p, i) {
+  const a = document.createElement('a'); a.href = '#' + p.file; a.textContent = p.title; document.getElementById('nav').appendChild(a);
+  const d = document.createElement('div'); d.className = 'page'; d.id = p.file; d.innerHTML = marked.parse(p.body); document.getElementById('pages').appendChild(d);
+});
+function show() { const id = location.hash.slice(1) || PAGES[0].file; document.querySelectorAll('.page').forEach(function (d) { d.classList.toggle('on', d.id === id); }); }
+window.addEventListener('hashchange', show); show();
+</script></body></html>
