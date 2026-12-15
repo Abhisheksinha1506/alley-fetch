@@ -280,7 +280,7 @@ const RENDER = (() => {
     const t = (s.s ? s.s.time : 0) || 0;
     backdrop(s);
     const st = s.s;
-    if (!st) { hud(s); return; }
+    if (!st) return; // title screen: game.js draws its own overlay
     const shx = st.shake ? (Math.random() - 0.5) * st.shake : 0;
     const shy = st.shake ? (Math.random() - 0.5) * st.shake : 0;
     ctx.save(); ctx.translate(shx, shy);
