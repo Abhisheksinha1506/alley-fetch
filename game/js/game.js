@@ -7,12 +7,13 @@
 
   function toGame(e) {
     const r = cv.getBoundingClientRect();
-    return { x: (e.clientX - r.left) * (640 / r.width), y: (e.clientY - r.top) * (480 / r.height) };
+    const v = FX.view; // the canvas fills the window, so the 640x480 stage sits inside a larger view
+    return { x: v.x + (e.clientX - r.left) * (v.w / r.width), y: v.y + (e.clientY - r.top) * (v.h / r.height) };
   }
   // left click = walk/interact (or use selected item)
   cv.addEventListener('click', (e) => {
     if (e.button !== 0) return;
-    if (s.phase !== 'play') { if (s.phase === 'title') { SIM.start(s, 'alley'); } return; }
+    if (s.phase !== 'play') { if (s.phase === 'title') SIM.start(s, 'alley'); else s.phase = 'title'; return; }
     const p = toGame(e);
     // mode tab clicks (bottom bar)
     if (p.y > 458) {
@@ -34,29 +35,29 @@
     const p = toGame(e);
     showMenu(p.x, p.y);
   });
+  let menu = null; // open right-click menu, drawn every frame
   function showMenu(x, y) {
-    const ctx = cv.getContext('2d');
+    if (menu) return;
     const items = ['Resume', 'Save game', 'Load game', 'Settings', 'Exit to title'];
     const mw = 150, mh = items.length * 24 + 8;
     const mx = Math.min(x, 640 - mw - 4), my = Math.min(y, 480 - mh - 4);
-    ctx.fillStyle = 'rgba(20,24,18,0.95)'; ctx.fillRect(mx, my, mw, mh);
-    ctx.strokeStyle = '#ffd54f'; ctx.strokeRect(mx, my, mw, mh);
-    ctx.fillStyle = '#ffd54f'; ctx.font = '11px monospace'; ctx.textAlign = 'left';
-    items.forEach((it, i) => ctx.fillText(it, mx + 8, my + 18 + i * 24));
+    menu = { x: mx, y: my, w: mw, h: mh, items };
     const h = (ev) => {
+      menu = null;
+      ev.stopPropagation(); // the click belongs to the menu, not to the scene behind it
       const q = toGame(ev);
-      if (q.x < mx || q.x > mx + mw || q.y < my || q.y > my + mh) { window.removeEventListener('click', h); return; }
+      if (q.x < mx || q.x > mx + mw || q.y < my || q.y > my + mh) { window.removeEventListener('click', h, true); return; }
       const idx = Math.floor((q.y - my - 8) / 24);
-      window.removeEventListener('click', h);
+      window.removeEventListener('click', h, true);
       if (idx === 1) { localStorage.setItem('alley-fetch_save', JSON.stringify({ mode: s.mode, score: s.score })); s.msg = 'Game saved'; s.msgT = 2; }
       if (idx === 2) { try { const sv = JSON.parse(localStorage.getItem('alley-fetch_save')); if (sv) { SIM.start(s, sv.mode); s.score = sv.score; s.msg = 'Game loaded'; s.msgT = 2; } } catch (e) {} }
       if (idx === 4) { s.phase = 'title'; }
       if (idx === 0) { /* resume = just close */ }
     };
-    setTimeout(() => window.addEventListener('click', h), 0);
+    setTimeout(() => window.addEventListener('click', h, true), 0);
   }
   // drag & drop item use (README: "Drag'n'Drop it where you want to use it")
-  let dragItem = null, dragPos = null;
+  let dragItem = null, dragPos = null, pointer = null;
   cv.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || s.phase !== 'play') return;
     const p = toGame(e);
@@ -67,6 +68,7 @@
       if (Math.hypot(p.x - ix, p.y - 20) < 14) { dragItem = st.inventory[i]; dragPos = p; }
     }
   });
+  cv.addEventListener('mousemove', (e) => { pointer = toGame(e); if (dragItem) dragPos = pointer; });
   cv.addEventListener('mouseup', (e) => {
     if (!dragItem) return;
     const p = toGame(e);
@@ -74,35 +76,11 @@
     SIM.selectItem(s, dragItem); SIM.click(s, p.x, p.y);
     dragItem = null;
   });
-  function title() {
-    RENDER.draw({ s: null }, 0);
-    const ctx = cv.getContext('2d');
-    ctx.fillStyle = 'rgba(8,14,8,0.8)'; ctx.fillRect(0, 0, 640, 480);
-    ctx.fillStyle = '#ffd54f'; ctx.font = 'bold 32px monospace'; ctx.textAlign = 'center';
-    ctx.fillText('ALLEY FETCH', 320, 150);
-    ctx.fillStyle = '#b0bec5'; ctx.font = '12px monospace';
-    ctx.fillText('A dog, a key and a tennis ball', 320, 176);
-    ctx.fillStyle = '#eceff1';
-    ['Click to walk & interact · drag items onto targets', 'Right-click for menu · bottom tabs switch modes', 'ALLEY: escape the yard · HIDE: evade the mailman · ARCADE: fetch!'].forEach((l, i) => ctx.fillText(l, 320, 250 + i * 24));
-    ctx.fillStyle = '#66bb6a'; ctx.fillText('CLICK TO START', 320, 360);
-  }
   let last = performance.now();
   function frame(now) {
     const dt = (now - last) / 1000; last = now;
-    if (s.phase === 'title') title();
-    else {
-      SIM.step(s, {}, dt);
-      RENDER.draw(s, dt);
-      if (s.phase === 'win' || s.phase === 'lose') {
-        const ctx = cv.getContext('2d');
-        ctx.fillStyle = 'rgba(8,14,8,0.7)'; ctx.fillRect(0, 180, 640, 120);
-        ctx.fillStyle = s.phase === 'win' ? '#66bb6a' : '#ef5350';
-        ctx.font = 'bold 22px monospace'; ctx.textAlign = 'center';
-        ctx.fillText(s.phase === 'win' ? 'WELL DONE!' : 'TRY AGAIN', 320, 235);
-        ctx.fillStyle = '#eceff1'; ctx.font = '13px monospace';
-        ctx.fillText(`SCORE ${s.score} — CLICK TO CONTINUE`, 320, 270);
-      }
-    }
+    if (s.phase !== 'title') SIM.step(s, {}, dt);
+    RENDER.draw(s, { menu, pointer, drag: dragItem && { item: dragItem, x: dragPos.x, y: dragPos.y } });
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
