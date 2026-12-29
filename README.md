@@ -8,6 +8,9 @@ A dog, an alley, a key and a tennis ball: point-and-click escape, hide-and-seek 
 
 **Play it:** https://alley-fetch.vercel.app
 
+
+![alley-fetch Architecture](docs/architecture.svg)
+
 ## Features
 
 - **Faithful point-and-click interface** — click anywhere to walk and
